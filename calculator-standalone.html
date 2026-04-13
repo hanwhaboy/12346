@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>계산기</title>
+  <style>
+    :root {
+      --bg: #0f1218;
+      --surface: #1a1f2a;
+      --surface-elevated: #232a38;
+      --text: #e8ecf4;
+      --text-muted: #8b95a8;
+      --accent-soft: rgba(91, 140, 255, 0.18);
+      --equals: #3dd68c;
+      --equals-text: #062015;
+      --op: #ffb84d;
+      --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+      --radius: 14px;
+      --radius-sm: 10px;
+    }
+    [data-theme="light"] {
+      --bg: #e9edf5;
+      --surface: #ffffff;
+      --surface-elevated: #f3f5fa;
+      --text: #1a1d26;
+      --text-muted: #5c6478;
+      --accent-soft: rgba(47, 111, 237, 0.12);
+      --equals: #0d9f6e;
+      --equals-text: #ffffff;
+      --op: #d97706;
+      --shadow: 0 16px 48px rgba(26, 35, 60, 0.12);
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { font-size: 16px; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: system-ui, "Segoe UI", "Malgun Gothic", sans-serif;
+      background: radial-gradient(120% 80% at 50% 0%, var(--surface-elevated) 0%, var(--bg) 55%);
+      color: var(--text);
+    }
+    .app {
+      width: min(100% - 2rem, 360px);
+      padding: 1.25rem;
+      background: var(--surface);
+      border-radius: calc(var(--radius) + 6px);
+      box-shadow: var(--shadow);
+      border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+    }
+    .app__header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .app__title { margin: 0; font-size: 1.1rem; font-weight: 600; letter-spacing: -0.02em; }
+    .theme-toggle {
+      width: 40px; height: 40px; border-radius: var(--radius-sm);
+      border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+      background: var(--surface-elevated); color: var(--text); cursor: pointer;
+      display: grid; place-items: center; font-size: 1.1rem;
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+    .theme-toggle:hover { background: var(--accent-soft); }
+    .theme-toggle:active { transform: scale(0.96); }
+    .display {
+      background: var(--surface-elevated);
+      border-radius: var(--radius);
+      padding: 0.75rem 1rem 1rem;
+      margin-bottom: 1rem;
+      min-height: 5.5rem;
+      border: 1px solid color-mix(in srgb, var(--text) 6%, transparent);
+    }
+    .display__expression {
+      min-height: 1.25rem;
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      text-align: right;
+      word-break: break-all;
+    }
+    .display__value {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: clamp(1.75rem, 8vw, 2.25rem);
+      font-weight: 600;
+      text-align: right;
+      letter-spacing: -0.03em;
+      line-height: 1.2;
+      word-break: break-all;
+    }
+    .keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.55rem; }
+    .key {
+      height: 52px; border: none; border-radius: var(--radius-sm);
+      font-family: inherit; font-size: 1.15rem; font-weight: 600;
+      background: var(--surface-elevated); color: var(--text); cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+      border: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+    }
+    .key:hover { filter: brightness(1.08); }
+    .key:active { transform: scale(0.97); }
+    .key--wide { grid-column: span 2; }
+    .key--op {
+      color: var(--op);
+      background: color-mix(in srgb, var(--op) 14%, var(--surface-elevated));
+    }
+    .key--equals { background: var(--equals); color: var(--equals-text); border-color: transparent; }
+    .key--equals:hover { filter: brightness(1.05); }
+    @media (max-width: 380px) {
+      .key { height: 48px; font-size: 1.05rem; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app" aria-label="계산기">
+    <header class="app__header">
+      <h1 class="app__title">계산기</h1>
+      <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" title="테마 전환">
+        <span class="theme-toggle__icon" aria-hidden="true">◐</span>
+      </button>
+    </header>
+    <div class="display" role="status" aria-live="polite">
+      <div class="display__expression" id="expression" aria-hidden="true"></div>
+      <div class="display__value" id="display">0</div>
+    </div>
+    <div class="keys" id="keys">
+      <button type="button" class="key key--wide" data-action="clear">AC</button>
+      <button type="button" class="key" data-action="backspace" aria-label="지우기">⌫</button>
+      <button type="button" class="key key--op" data-op="/">÷</button>
+      <button type="button" class="key" data-digit="7">7</button>
+      <button type="button" class="key" data-digit="8">8</button>
+      <button type="button" class="key" data-digit="9">9</button>
+      <button type="button" class="key key--op" data-op="*">×</button>
+      <button type="button" class="key" data-digit="4">4</button>
+      <button type="button" class="key" data-digit="5">5</button>
+      <button type="button" class="key" data-digit="6">6</button>
+      <button type="button" class="key key--op" data-op="-">−</button>
+      <button type="button" class="key" data-digit="1">1</button>
+      <button type="button" class="key" data-digit="2">2</button>
+      <button type="button" class="key" data-digit="3">3</button>
+      <button type="button" class="key key--op" data-op="+">+</button>
+      <button type="button" class="key key--wide" data-digit="0">0</button>
+      <button type="button" class="key" data-action="decimal">.</button>
+      <button type="button" class="key key--equals" data-action="equals">=</button>
+    </div>
+  </main>
+  <script>
+(function () {
+  "use strict";
+  const displayEl = document.getElementById("display");
+  const expressionEl = document.getElementById("expression");
+  const keysEl = document.getElementById("keys");
+  const themeToggle = document.getElementById("themeToggle");
+  const THEME_KEY = "calculator-theme";
+  let buffer = "0";
+  let stored = null;
+  let pendingOp = null;
+  let freshInput = true;
+  function formatNumber(n) {
+    if (!Number.isFinite(n)) return "오류";
+    const s = String(n);
+    if (s.includes("e")) return s;
+    const [intPart, frac = ""] = s.split(".");
+    const withCommas = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    return frac ? `${withCommas}.${frac}` : withCommas;
+  }
+  function parseBuffer() { return parseFloat(buffer, 10); }
+  function maxDigitsReached(nextRaw) {
+    return nextRaw.replace(".", "").length > 12;
+  }
+  function bufferToDisplay() {
+    if (buffer === "" || buffer === "-" || buffer === "-0") return buffer || "0";
+    if (buffer.endsWith(".")) {
+      const base = buffer.slice(0, -1);
+      if (base === "" || base === "-") return buffer;
+      const n = parseFloat(base, 10);
+      return Number.isFinite(n) ? `${formatNumber(n)}.` : buffer;
+    }
+    const n = parseFloat(buffer, 10);
+    return Number.isFinite(n) ? formatNumber(n) : buffer;
+  }
+  function updateExpression() {
+    if (stored !== null && pendingOp) {
+      const sym = { "+": "+", "-": "−", "*": "×", "/": "÷" }[pendingOp] || pendingOp;
+      expressionEl.textContent = `${formatNumber(stored)} ${sym}`;
+    } else expressionEl.textContent = "";
+  }
+  function render() {
+    displayEl.textContent = bufferToDisplay();
+    updateExpression();
+  }
+  function applyOp(a, b, op) {
+    switch (op) {
+      case "+": return a + b;
+      case "-": return a - b;
+      case "*": return a * b;
+      case "/": return b === 0 ? NaN : a / b;
+      default: return b;
+    }
+  }
+  function commitPending(withValue) {
+    if (stored === null || !pendingOp) stored = withValue;
+    else stored = applyOp(stored, withValue, pendingOp);
+  }
+  function numberToBuffer(n) {
+    if (!Number.isFinite(n)) return "0";
+    const s = String(n);
+    if (s.includes("e")) return s;
+    return formatNumber(n).replace(/,/g, "");
+  }
+  function inputDigit(d) {
+    if (freshInput) {
+      buffer = d;
+      freshInput = false;
+    } else {
+      let next;
+      if (buffer === "0" && d !== "0") next = d;
+      else if (buffer === "0" && d === "0") return;
+      else if (buffer === "-0") next = "-".concat(d === "0" ? "0" : d);
+      else next = buffer + d;
+      if (maxDigitsReached(next)) return;
+      buffer = next;
+    }
+    if (maxDigitsReached(buffer)) return;
+    render();
+  }
+  function inputDecimal() {
+    if (freshInput) {
+      buffer = "0.";
+      freshInput = false;
+      render();
+      return;
+    }
+    if (buffer.includes(".")) return;
+    buffer += ".";
+    render();
+  }
+  function clearAll() {
+    buffer = "0";
+    stored = null;
+    pendingOp = null;
+    freshInput = true;
+    render();
+  }
+  function backspace() {
+    if (freshInput) return;
+    if (buffer.length <= 1) {
+      buffer = "0";
+      freshInput = true;
+    } else buffer = buffer.slice(0, -1);
+    render();
+  }
+  function setOperator(op) {
+    const value = parseBuffer();
+    if (stored !== null && pendingOp && !freshInput) commitPending(value);
+    else stored = value;
+    pendingOp = op;
+    freshInput = true;
+    buffer = numberToBuffer(stored);
+    render();
+  }
+  function equals() {
+    if (pendingOp === null || stored === null) return;
+    const value = parseBuffer();
+    const result = applyOp(stored, value, pendingOp);
+    if (!Number.isFinite(result)) {
+      buffer = "0";
+      stored = null;
+      pendingOp = null;
+      freshInput = true;
+      displayEl.textContent = "0으로 나눌 수 없음";
+      expressionEl.textContent = "";
+      return;
+    }
+    buffer = numberToBuffer(result);
+    stored = null;
+    pendingOp = null;
+    freshInput = true;
+    render();
+  }
+  keysEl.addEventListener("click", (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+    const digit = btn.dataset.digit;
+    if (digit !== undefined) {
+      inputDigit(digit);
+      return;
+    }
+    const op = btn.dataset.op;
+    if (op) {
+      setOperator(op);
+      return;
+    }
+    const action = btn.dataset.action;
+    if (action === "clear") clearAll();
+    else if (action === "backspace") backspace();
+    else if (action === "decimal") inputDecimal();
+    else if (action === "equals") equals();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key >= "0" && e.key <= "9") {
+      e.preventDefault();
+      inputDigit(e.key);
+      return;
+    }
+    if (e.key === ".") {
+      e.preventDefault();
+      inputDecimal();
+      return;
+    }
+    if (e.key === "+" || e.key === "-") {
+      e.preventDefault();
+      setOperator(e.key);
+      return;
+    }
+    if (e.key === "*") {
+      e.preventDefault();
+      setOperator("*");
+      return;
+    }
+    if (e.key === "/") {
+      e.preventDefault();
+      setOperator("/");
+      return;
+    }
+    if (e.key === "Enter" || e.key === "=") {
+      e.preventDefault();
+      equals();
+      return;
+    }
+    if (e.key === "Escape") {
+      e.preventDefault();
+      clearAll();
+      return;
+    }
+    if (e.key === "Backspace") {
+      e.preventDefault();
+      backspace();
+    }
+  });
+  function initTheme() {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === "light" || saved === "dark") document.documentElement.dataset.theme = saved;
+    else if (window.matchMedia("(prefers-color-scheme: light)").matches)
+      document.documentElement.dataset.theme = "light";
+    syncThemeToggle();
+  }
+  function syncThemeToggle() {
+    themeToggle.setAttribute("aria-pressed", String(document.documentElement.dataset.theme === "light"));
+  }
+  themeToggle.addEventListener("click", () => {
+    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem(THEME_KEY, next);
+    syncThemeToggle();
+  });
+  initTheme();
+  render();
+})();
+  </script>
+</body>
+</html>

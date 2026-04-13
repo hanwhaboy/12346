@@ -1,193 +1,53 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>세계 시계 (World Clock)</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
-    <style>
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #0f172a;
-            color: #f8fafc;
-        }
-        .clock-card {
-            background: rgba(30, 41, 59, 0.7);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            transition: transform 0.2s;
-        }
-        .clock-card:hover {
-            transform: translateY(-4px);
-            border-color: rgba(99, 102, 241, 0.5);
-        }
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #1e293b;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #475569;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #6366f1;
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>계산기</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Noto+Sans+KR:wght@400;600&display=swap" rel="stylesheet" />
 </head>
-<body class="min-h-screen p-6 md:p-12">
+<body>
+  <main class="app" aria-label="계산기">
+    <header class="app__header">
+      <h1 class="app__title">계산기</h1>
+      <button type="button" class="theme-toggle" id="themeToggle" aria-pressed="false" title="테마 전환">
+        <span class="theme-toggle__icon" aria-hidden="true">◐</span>
+      </button>
+    </header>
 
-    <div class="max-w-4xl mx-auto">
-        <!-- Header -->
-        <header class="flex flex-col md:flex-row md:items-center justify-between mb-12 gap-6">
-            <div>
-                <h1 class="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-cyan-400">
-                    세계 시계
-                </h1>
-                <p class="text-slate-400 mt-2">전 세계 주요 도시의 현재 시간을 확인하세요.</p>
-            </div>
-            
-            <!-- Search/Add Section -->
-            <div class="relative group">
-                <select id="city-selector" onchange="addCity()" class="bg-slate-800 text-white px-4 py-3 rounded-xl border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 appearance-none pr-10 cursor-pointer min-w-[200px]">
-                    <option value="" disabled selected>도시 추가하기...</option>
-                    <option value="Asia/Seoul">서울, 대한민국</option>
-                    <option value="Asia/Tokyo">도쿄, 일본</option>
-                    <option value="America/New_York">뉴욕, 미국</option>
-                    <option value="Europe/London">런던, 영국</option>
-                    <option value="Europe/Paris">파리, 프랑스</option>
-                    <option value="Australia/Sydney">시드니, 호주</option>
-                    <option value="Asia/Dubai">두바이, UAE</option>
-                    <option value="America/Los_Angeles">로스앤젤레스, 미국</option>
-                    <option value="Europe/Berlin">베를린, 독일</option>
-                    <option value="Asia/Singapore">싱가포르</option>
-                    <option value="Asia/Shanghai">상하이, 중국</option>
-                    <option value="America/Sao_Paulo">상파울루, 브라질</option>
-                </select>
-                <div class="absolute inset-y-0 right-0 flex items-center px-3 pointer-events-none text-slate-400">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
-                </div>
-            </div>
-        </header>
-
-        <!-- Main Clock List -->
-        <div id="clock-container" class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Clocks will be injected here -->
-        </div>
-
-        <!-- Empty State -->
-        <div id="empty-state" class="hidden text-center py-20">
-            <div class="text-slate-600 mb-4">
-                <svg class="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-            </div>
-            <p class="text-slate-400">추가된 도시가 없습니다. 오른쪽 상단에서 도시를 추가해 보세요.</p>
-        </div>
+    <div class="display" role="status" aria-live="polite">
+      <div class="display__expression" id="expression" aria-hidden="true"></div>
+      <div class="display__value" id="display">0</div>
     </div>
 
-    <script>
-        // 초기 도시 목록
-        let selectedCities = JSON.parse(localStorage.getItem('world-clocks')) || [
-            { id: 'Asia/Seoul', name: '서울', country: '대한민국' },
-            { id: 'America/New_York', name: '뉴욕', country: '미국' },
-            { id: 'Europe/London', name: '런던', country: '영국' }
-        ];
+    <div class="keys" id="keys">
+      <button type="button" class="key key--wide" data-action="clear">AC</button>
+      <button type="button" class="key" data-action="backspace" aria-label="지우기">⌫</button>
+      <button type="button" class="key key--op" data-op="/">÷</button>
 
-        function addCity() {
-            const selector = document.getElementById('city-selector');
-            const timezone = selector.value;
-            const cityName = selector.options[selector.selectedIndex].text.split(',')[0];
-            const countryName = selector.options[selector.selectedIndex].text.split(',')[1] || '';
+      <button type="button" class="key" data-digit="7">7</button>
+      <button type="button" class="key" data-digit="8">8</button>
+      <button type="button" class="key" data-digit="9">9</button>
+      <button type="button" class="key key--op" data-op="*">×</button>
 
-            if (!selectedCities.some(city => city.id === timezone)) {
-                selectedCities.push({ id: timezone, name: cityName, country: countryName.trim() });
-                saveAndRender();
-            } else {
-                showToast("이미 추가된 도시입니다.");
-            }
-            selector.value = "";
-        }
+      <button type="button" class="key" data-digit="4">4</button>
+      <button type="button" class="key" data-digit="5">5</button>
+      <button type="button" class="key" data-digit="6">6</button>
+      <button type="button" class="key key--op" data-op="-">−</button>
 
-        function removeCity(id) {
-            selectedCities = selectedCities.filter(city => city.id !== id);
-            saveAndRender();
-        }
+      <button type="button" class="key" data-digit="1">1</button>
+      <button type="button" class="key" data-digit="2">2</button>
+      <button type="button" class="key" data-digit="3">3</button>
+      <button type="button" class="key key--op" data-op="+">+</button>
 
-        function saveAndRender() {
-            localStorage.setItem('world-clocks', JSON.stringify(selectedCities));
-            renderClocks();
-        }
-
-        function renderClocks() {
-            const container = document.getElementById('clock-container');
-            const emptyState = document.getElementById('empty-state');
-            
-            if (selectedCities.length === 0) {
-                container.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                return;
-            }
-            emptyState.classList.add('hidden');
-
-            container.innerHTML = selectedCities.map(city => {
-                const now = new Date();
-                const timeString = now.toLocaleTimeString('en-US', { 
-                    timeZone: city.id, 
-                    hour12: true, 
-                    hour: '2-digit', 
-                    minute: '2-digit', 
-                    second: '2-digit' 
-                });
-                const dateString = now.toLocaleDateString('ko-KR', { 
-                    timeZone: city.id, 
-                    year: 'numeric', 
-                    month: 'long', 
-                    day: 'numeric',
-                    weekday: 'short'
-                });
-
-                return `
-                    <div class="clock-card rounded-2xl p-6 relative group overflow-hidden">
-                        <div class="flex justify-between items-start mb-4">
-                            <div>
-                                <h3 class="text-xl font-semibold text-white">${city.name}</h3>
-                                <p class="text-xs text-slate-400 uppercase tracking-wider">${city.country}</p>
-                            </div>
-                            <button onclick="removeCity('${city.id}')" class="text-slate-500 hover:text-red-400 transition-colors">
-                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                            </button>
-                        </div>
-                        <div class="text-4xl font-light text-indigo-300 mb-2 font-mono tabular-nums">
-                            ${timeString}
-                        </div>
-                        <div class="text-sm text-slate-400">
-                            ${dateString}
-                        </div>
-                        <!-- Background Accent -->
-                        <div class="absolute -right-4 -bottom-4 w-24 h-24 bg-indigo-500/5 rounded-full blur-2xl"></div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        function showToast(message) {
-            const toast = document.createElement('div');
-            toast.className = 'fixed bottom-10 left-1/2 -translate-x-1/2 bg-slate-800 border border-slate-700 text-white px-6 py-3 rounded-full shadow-2xl z-50 transition-opacity duration-300';
-            toast.innerText = message;
-            document.body.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
-            }, 2000);
-        }
-
-        // 실시간 업데이트 (1초마다)
-        setInterval(renderClocks, 1000);
-
-        // 초기 렌더링
-        window.onload = renderClocks;
-    </script>
+      <button type="button" class="key key--wide" data-digit="0">0</button>
+      <button type="button" class="key" data-action="decimal">.</button>
+      <button type="button" class="key key--equals" data-action="equals">=</button>
+    </div>
+  </main>
+  <script src="app.js"></script>
 </body>
 </html>
